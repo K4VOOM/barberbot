@@ -1,5 +1,3 @@
-from functools import cached_property
-
 from sqlalchemy.engine import URL
 
 from pathlib import Path
@@ -18,8 +16,7 @@ class Settings(BaseSettings):
     postgres_db: str
 
     @property
-    @cached_property
-    def database_url(self) -> str:
+    def database_url(self) -> URL:
         return URL.create(
             drivername="postgresql+asyncpg",
             username=self.postgres_user,
