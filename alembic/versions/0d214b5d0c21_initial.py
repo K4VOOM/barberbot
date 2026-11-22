@@ -189,4 +189,7 @@ def downgrade() -> None:
     op.drop_table('settings')
     op.drop_table('services')
     op.drop_table('branches')
+    op.execute('DROP TYPE IF EXISTS bonus_transaction_reason_enum')
+    op.execute('DROP TYPE IF EXISTS booking_status_enum')
+    op.execute('DROP TYPE IF EXISTS power_status_enum')
     # ### end Alembic commands ###
