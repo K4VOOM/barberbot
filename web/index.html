@@ -9,12 +9,16 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="container">
+<header class="container site-header">
     <a href="index.html" class="logo">
-        <img src="img/DubBarberLogo-Dark.svg" alt="Логотип Dub Barber">
+        <picture>
+            <source srcset="img/DubBarberLogo-Dark.svg" media="(prefers-color-scheme: dark)">
+            <img src="img/DubBarberLogo-Light.svg" alt="Логотип Dub Barber">
+        </picture>
         <span>Dub Barber</span>
     </a>
-    <nav aria-label="Головна навігація">
+
+    <nav id="main-nav" class="site-nav" aria-label="Головна навігація">
         <ul>
             <li><a href="about-us.html">Про нас</a></li>
             <li><a href="#price">Прайс</a></li>
@@ -22,7 +26,49 @@
             <li><a href="#contacts">Контакти</a></li>
         </ul>
     </nav>
-    <a href="booking.html" class="btn-1">Обрати час</a>
+
+    <div class="header__actions">
+        <a href="booking.html" class="btn-1 btn-1--sm">Обрати час</a>
+        <button
+                type="button"
+                class="burger"
+                aria-label="Відкрити меню"
+                aria-controls="main-nav"
+                aria-expanded="false"
+        >
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+    </div>
 </header>
+
+<main>
+    <section class="hero container">
+        <div class="hero__content">
+            <h1>Стрижка рівно в той час, який ви обрали</h1>
+            <p class="hero__subtitle">
+                Чоловічий барбершоп: стрижка, борода, гоління. Ви обираєте майстра й годину на сайті, а бот у Telegram підтверджує запис і нагадує про візит.
+            </p>
+            <div class="hero__actions">
+                <a href="booking.html" class="btn-1">Обрати час</a>
+                <a href="#price" class="btn-2">Дивитися прейскурант</a>
+            </div>
+            <ul class="hero__branches">
+                <li>Пн-Сб 10:00–20:00 · вул. Центральна, 1</li>
+                <li>Пн-Нд 9:00–22:00 · вул. Європейська, 2</li>
+            </ul>
+        </div>
+
+        <div class="hero__media">
+            <picture>
+                <source srcset="img/MirrorAndScissors-Dark.svg" media="(prefers-color-scheme: dark)">
+                <img src="img/MirrorAndScissors-Light.png" alt="Дзеркало та ножиці барбера">
+            </picture>
+        </div>
+    </section>
+</main>
+
+<script src="menu.js"></script>
 </body>
 </html>
