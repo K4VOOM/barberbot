@@ -5,10 +5,10 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
 
+from app.bot.middlewares.db import DbSessionMiddleware
+from app.db.session import async_session
 from app.config import settings
 from app.logging_setup import setup_logging, on_error
-#from app.db.session import async_session   TODO
-#from app.middlewares.db import DbSessionMiddleware TODO
 
 from app.bot.handlers.common import router as common_router
 
@@ -19,7 +19,7 @@ async def main() -> None:
 
     dp = Dispatcher(storage=MemoryStorage())
     dp.include_router(common_router)
-    #dp.update.outer_middleware(DbSessionMiddleware(session_pool=async_session))    TODO
+    dp.update.outer_middleware(DbSessionMiddleware(session_pool=async_session))
 
     #scheduler = build_scheduler(bot)  TODO додасться на етапі 8
     #scheduler.start() TODO/
