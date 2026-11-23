@@ -21,8 +21,8 @@ async def main() -> None:
     dp.include_router(common_router)
     dp.update.outer_middleware(DbSessionMiddleware(session_pool=async_session))
 
-    #scheduler = build_scheduler(bot)  TODO додасться на етапі 8
-    #scheduler.start() TODO/
+    # scheduler = build_scheduler(bot)  TODO додасться на етапі 8
+    # scheduler.start() TODO
 
     dp.errors.register(on_error)
 
