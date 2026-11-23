@@ -10,7 +10,7 @@ from app.logging_setup import setup_logging, on_error
 #from app.db.session import async_session   TODO
 #from app.middlewares.db import DbSessionMiddleware TODO
 
-from app.handlers.common import router as common_router
+from app.bot.handlers.common import router as common_router
 
 setup_logging()
 
@@ -22,7 +22,7 @@ async def main() -> None:
     #dp.update.outer_middleware(DbSessionMiddleware(session_pool=async_session))    TODO
 
     #scheduler = build_scheduler(bot)  TODO додасться на етапі 8
-    #scheduler.start() TODO
+    #scheduler.start() TODO/
 
     dp.errors.register(on_error)
 

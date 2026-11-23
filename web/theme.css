@@ -1,0 +1,40 @@
+/* theme.css */
+:root {
+    /* Автоматично підлаштовується під тему системи користувача */
+    color-scheme: light dark;
+
+    /* Формат: light-dark(світла тема, темна тема) */
+    --bg:            light-dark(#ECEAE4, #14110F);
+    --panel:         light-dark(#F6F5F1, #1D1916);
+    --text:          light-dark(#15120F, #EDE8E0);
+    --muted:         light-dark(#5F5A52, #A8A196);
+    --line:          light-dark(#CFCBC2, #383029);
+    --placeholder:   light-dark(#D9D5CB, #262019);
+    --booked:        light-dark(#E3E0D8, #1A1613);
+
+    --accent:        light-dark(#9B2C22, #C23F34);
+    --accent-hover:  light-dark(#7E2119, #A8342A);
+    --on-accent:     light-dark(#F6F5F1, #F6F5F1);
+
+    --tile:          light-dark(#E2DFD6, #1A1613);
+    --tile-dark:     light-dark(#15120F, #2C2620);
+
+    --board:         light-dark(#15120F, #26211C);
+    --board-line:    light-dark(#3A342E, #3D352D);
+    --board-text:    light-dark(#F6F5F1, #F6F5F1);
+    --board-muted:   light-dark(#B8B2A7, #B8B2A7);
+    --board-dots:    light-dark(#6B655C, #6B655C);
+
+    --faint:         light-dark(#7A756C, #857E73);
+    --selected-text: light-dark(#F6F5F1, #14110F);
+    --selected-sub:  light-dark(#B8B2A7, #6B655C);
+}
+
+/* Примусове перемикання теми (через атрибут data-theme на тезі <html>) */
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}

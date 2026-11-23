@@ -1,0 +1,91 @@
+@import url('https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,100..900;1,100..900&family=Golos+Text:wght@400..900&display=swap');
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--text);
+}
+
+.btn-1 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 140px;
+    min-height: 50px;
+    padding: 0 20px;
+    background-color: var(--accent);
+    color: var(--text);
+    text-decoration: none;
+    border-radius: 8px;
+
+    font-family: 'Golos Text', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0;
+    transition: opacity 0.2s ease;
+}
+
+.btn-1:hover {
+    opacity: 0.9;
+}
+
+header nav ul {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+header nav a {
+    color: var(--text);
+    text-decoration: none;
+    font-family: 'Golos Text', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.2;
+    transition: color 0.2s ease;
+}
+
+header nav a:hover {
+    color: var(--accent);
+}
+
+header.container {
+    display: flex;
+    width: 100%;
+    max-width: 1440px;
+    min-width: 850px; /* потом мобілки */
+    margin: 0 auto;
+    padding: 20px 7.5%;
+    align-items: center;
+    justify-content: space-between;
+}
+
+header .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--text);
+    font-family: 'Bitter', serif;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+header nav ul {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    list-style: none;
+}
