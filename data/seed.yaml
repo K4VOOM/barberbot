@@ -1,0 +1,91 @@
+# Synthetic demo catalog; replace these records with the real barbershop data.
+branches:
+  - name: "Демо: Центральна"
+    address: "вул. Центральна, 1"
+    work_hours_text: "Пн-Сб 10:00-20:00"
+  - name: "Демо: Європейська"
+    address: "вул. Європейська, 2"
+    work_hours_text: "Пн-Сб 10:00-20:00"
+
+services:
+  - category: "Стрижка"
+    name_uk: "Демо: Чоловіча стрижка"
+    name_en: "Demo: Men's haircut"
+    price: 500
+    duration_min: 60
+  - category: "Стрижка"
+    name_uk: "Демо: Стрижка машинкою"
+    name_en: "Demo: Buzz cut"
+    price: 300
+    duration_min: 30
+  - category: "Борода"
+    name_uk: "Демо: Моделювання бороди"
+    name_en: "Demo: Beard shaping"
+    price: 350
+    duration_min: 45
+  - category: "Борода"
+    name_uk: "Демо: Камуфляж бороди"
+    name_en: "Demo: Beard camouflage"
+    price: 400
+    duration_min: 45
+  - category: "Гоління"
+    name_uk: "Демо: Королівське гоління"
+    name_en: "Demo: Royal shave"
+    price: 400
+    duration_min: 45
+  - category: "Гоління"
+    name_uk: "Демо: Гоління голови"
+    name_en: "Demo: Head shave"
+    price: 450
+    duration_min: 45
+  - category: "Комплекс"
+    name_uk: "Демо: Стрижка та борода"
+    name_en: "Demo: Haircut and beard"
+    price: 750
+    duration_min: 90
+  - category: "Комплекс"
+    name_uk: "Демо: Батько та син"
+    name_en: "Demo: Father and son"
+    price: 900
+    duration_min: 90
+
+masters:
+  - name: "Демо-майстер 1"
+    specialization: "Стрижки та борода"
+    branch: "Демо: Центральна"
+    services:
+      - "Демо: Чоловіча стрижка"
+      - "Демо: Стрижка машинкою"
+      - "Демо: Моделювання бороди"
+      - "Демо: Стрижка та борода"
+  - name: "Демо-майстер 2"
+    specialization: "Стрижки та борода"
+    branch: "Демо: Центральна"
+    services:
+      - "Демо: Чоловіча стрижка"
+      - "Демо: Моделювання бороди"
+      - "Демо: Камуфляж бороди"
+      - "Демо: Стрижка та борода"
+  - name: "Демо-майстер 3"
+    specialization: "Стрижки та гоління"
+    branch: "Демо: Європейська"
+    services:
+      - "Демо: Чоловіча стрижка"
+      - "Демо: Камуфляж бороди"
+      - "Демо: Королівське гоління"
+      - "Демо: Батько та син"
+  - name: "Демо-майстер 4"
+    specialization: "Стрижки та гоління"
+    branch: "Демо: Європейська"
+    services:
+      - "Демо: Стрижка машинкою"
+      - "Демо: Моделювання бороди"
+      - "Демо: Гоління голови"
+      - "Демо: Батько та син"
+
+schedule:
+  weekdays: [0, 1, 2, 3, 4, 5]
+  start_time: "10:00"
+  end_time: "20:00"
+  break_start: "14:00"
+  break_end: "15:00"
