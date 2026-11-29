@@ -12,7 +12,7 @@ from pydantic import (
     ValidationError,
     model_validator,
 )
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Branch, Master, MasterService, Schedule, Service
@@ -55,16 +55,13 @@ class ScheduleSeed(SeedRecord):
 
 
 class SeedData(SeedRecord):
-    branches: list[BranchSeed]
-    services: list[ServiceSeed]
-    masters: list[MasterSeed]
+    branches: list[BranchSeed] = Field(min_length=1)
+    services: list[ServiceSeed] = Field(min_length=1)
+    masters: list[MasterSeed] = Field(min_length=1)
     schedule: ScheduleSeed
 
     @model_validator(mode="after")
     def validate_catalog(self) -> "SeedData":
-        if (len(self.branches), len(self.services), len(self.masters)) != (2, 8, 4):
-            raise ValueError("seed must define exactly 2 branches, 8 services, and 4 masters")
-
         branch_names = [branch.name for branch in self.branches]
         service_names = [service.name_uk for service in self.services]
         master_keys = [(master.name, master.branch) for master in self.masters]
@@ -88,14 +85,17 @@ class SeedData(SeedRecord):
                     f"unknown services for master {master.name!r}: {sorted(unknown_services)}"
                 )
 
-        if (
-            self.schedule.weekdays != [0, 1, 2, 3, 4, 5]
-            or self.schedule.start_time != time(10, 0)
-            or self.schedule.end_time != time(20, 0)
-            or self.schedule.break_start != time(14, 0)
-            or self.schedule.break_end != time(15, 0)
+        if len(set(self.schedule.weekdays)) != len(self.schedule.weekdays):
+            raise ValueError("schedule weekdays must be unique")
+        if self.schedule.start_time >= self.schedule.end_time:
+            raise ValueError("schedule start_time must be before end_time")
+        if not (
+            self.schedule.start_time
+            <= self.schedule.break_start
+            < self.schedule.break_end
+            <= self.schedule.end_time
         ):
-            raise ValueError("schedule must be Mon-Sat 10:00-20:00 with a 14:00-15:00 break")
+            raise ValueError("schedule break must be inside working hours")
         return self
 
 
@@ -155,7 +155,7 @@ async def seed_services(
 
 async def seed_masters(
     session: AsyncSession, data: SeedData, branches_by_name: dict[str, Branch]
-) -> dict[tuple[str, str], Master]:
+) -> dict[tuple[str, int], Master]:
     keys = [
         (master.name, branches_by_name[master.branch].id)
         for master in data.masters
@@ -187,27 +187,40 @@ async def seed_masters(
 async def seed_master_services(
     session: AsyncSession,
     data: SeedData,
-    masters_by_key: dict[tuple[str, str], Master],
+    masters_by_key: dict[tuple[str, int], Master],
     branches_by_name: dict[str, Branch],
     services_by_name: dict[str, Service],
 ) -> None:
-    new_links = []
+    pairs = []
     for master_data in data.masters:
         master = masters_by_key[
             (master_data.name, branches_by_name[master_data.branch].id)
         ]
         for service_name in master_data.services:
             service = services_by_name[service_name]
-            key = (master.id, service.id)
-            if await session.get(MasterService, key) is None:
-                new_links.append(MasterService(master_id=key[0], service_id=key[1]))
-    session.add_all(new_links)
+            pairs.append((master.id, service.id))
+
+    existing_result = await session.execute(
+        select(MasterService.master_id, MasterService.service_id).where(
+            tuple_(MasterService.master_id, MasterService.service_id).in_(pairs)
+        )
+    )
+    existing_pairs = {
+        (master_id, service_id) for master_id, service_id in existing_result
+    }
+    session.add_all(
+        [
+            MasterService(master_id=master_id, service_id=service_id)
+            for master_id, service_id in pairs
+            if (master_id, service_id) not in existing_pairs
+        ]
+    )
 
 
 async def seed_schedules(
     session: AsyncSession,
     data: SeedData,
-    masters_by_key: dict[tuple[str, str], Master],
+    masters_by_key: dict[tuple[str, int], Master],
     branches_by_name: dict[str, Branch],
 ) -> None:
     master_ids = [master.id for master in masters_by_key.values()]
@@ -217,7 +230,9 @@ async def seed_schedules(
             Schedule.weekday.in_(data.schedule.weekdays),
         )
     )
-    existing = {(schedule.master_id, schedule.weekday) for schedule in result}
+    schedules_by_key = {
+        (schedule.master_id, schedule.weekday): schedule for schedule in result
+    }
 
     new_schedules = []
     for master_data in data.masters:
@@ -225,7 +240,13 @@ async def seed_schedules(
             (master_data.name, branches_by_name[master_data.branch].id)
         ]
         for weekday in data.schedule.weekdays:
-            if (master.id, weekday) in existing:
+            key = (master.id, weekday)
+            if key in schedules_by_key:
+                schedule = schedules_by_key[key]
+                schedule.start_time = data.schedule.start_time
+                schedule.end_time = data.schedule.end_time
+                schedule.break_start = data.schedule.break_start
+                schedule.break_end = data.schedule.break_end
                 continue
             new_schedules.append(
                 Schedule(
