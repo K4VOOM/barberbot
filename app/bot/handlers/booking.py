@@ -59,6 +59,7 @@ def nav_keyboard(t, back_action: str = "booking_cancel") -> InlineKeyboardMarkup
 async def start_booking(callback: CallbackQuery, state: FSMContext, session: AsyncSession, user: User | None, t) -> None:
     await state.clear()
     if user is None:
+        await state.clear()
         await callback.answer(t("booking.login_required"), show_alert=True)
         return
     if await get_active_booking_count(session, user.id) >= 3:
@@ -228,6 +229,11 @@ async def pick_slot(callback: CallbackQuery, callback_data: SlotPick, state: FSM
     branch = await session.get(Branch, int(data["branch_id"]))
     service = await session.get(Service, int(data["service_id"]))
     master = await session.get(Master, int(data["master_id"]))
+    if branch is None or service is None or master is None:
+        await state.clear()
+        await callback.answer(t("booking.session_expired"), show_alert=True)
+        return
+
     local = parse_slot(callback_data.value).astimezone(TZ)
     text = (f"{t('booking.summary')}\n{t('branch.address')}: {branch.address}\n"
             f"{t('booking.service')}: {service.name_uk}\n{t('booking.master')}: {master.name}\n"
@@ -244,6 +250,11 @@ async def pick_slot(callback: CallbackQuery, callback_data: SlotPick, state: FSM
 
 @router.callback_query(ConfirmCb.filter(F.action == "yes"))
 async def confirm_booking(callback: CallbackQuery, state: FSMContext, session: AsyncSession, user: User | None, t) -> None:
+    if user is None:
+        await state.clear()
+        await callback.answer(t("booking.login_required"), show_alert=True)
+        return
+
     data = await state.get_data()
     if not data or not all(k in data for k in ("master_id", "service_id", "starts_at")):
         await state.clear()
@@ -264,9 +275,10 @@ async def confirm_booking(callback: CallbackQuery, state: FSMContext, session: A
         await state.set_state(BookingFlow.date)
         await show_dates(callback, state, session, t)
         return
-    except ValueError:
-        await callback.answer(t("booking.max_active"), show_alert=True)
+    except InvalidTransition:
+        await session.rollback()
         await state.clear()
+        await callback.answer(t("booking.session_expired"), show_alert=True)
         return
 
     await state.clear()
@@ -325,9 +337,9 @@ async def my_bookings(callback: CallbackQuery, session: AsyncSession, user: User
 
 
 @router.callback_query(BookingManageCb.filter(F.action == "manage"))
-async def manage_booking(callback: CallbackQuery, callback_data: BookingManageCb, session: AsyncSession, t) -> None:
+async def manage_booking(callback: CallbackQuery, callback_data: BookingManageCb, session: AsyncSession, user: User | None, t) -> None:
     booking = await session.get(Booking, callback_data.id)
-    if booking is None:
+    if booking is None or user is None or booking.user_id != user.id:
         await callback.answer(t("booking.session_expired"), show_alert=True)
         return
     master = await session.get(Master, booking.master_id)
@@ -355,9 +367,9 @@ async def cancel_booking_handler(callback: CallbackQuery, callback_data: Booking
 
 
 @router.callback_query(BookingManageCb.filter(F.action == "transfer"))
-async def transfer_booking_handler(callback: CallbackQuery, callback_data: BookingManageCb, state: FSMContext, session: AsyncSession, t) -> None:
+async def transfer_booking_handler(callback: CallbackQuery, callback_data: BookingManageCb, state: FSMContext, session: AsyncSession, user: User | None, t) -> None:
     booking = await session.get(Booking, callback_data.id)
-    if booking is None:
+    if booking is None or user is None or booking.user_id != user.id:
         await callback.answer(t("booking.session_expired"), show_alert=True)
         return
     await state.clear()
@@ -370,3 +382,7 @@ async def transfer_booking_handler(callback: CallbackQuery, callback_data: Booki
 def parse_slot(value: str) -> datetime:
     return datetime.strptime(value, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
 
+
+@router.callback_query(F.data == "inactive")
+async def inactive_date(callback: CallbackQuery, t) -> None:
+    await callback.answer(t("booking.no_slots"), show_alert=True)

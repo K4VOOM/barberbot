@@ -202,3 +202,8 @@ async def send_admin_reply(message: Message, state: FSMContext, session: AsyncSe
 async def back_to_menu(callback: CallbackQuery, t) -> None:
     await callback.message.edit_text(t("menu.title"), reply_markup=main_menu(t, show_hot=False))
     await callback.answer()
+
+
+@router.callback_query(MenuCb.filter(F.action == "contact_admin"))
+async def contact_admin_menu(callback: CallbackQuery, session: AsyncSession, t) -> None:
+    await list_branches(callback, session, t)

@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
+from zoneinfo import ZoneInfo
+
 from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import Booking, Master, MasterService, Service, User, Branch, Setting
 from app.services.errors import SlotTakenError, InvalidTransition
 from app.services.slots import get_slots_for_day
+
+KYIV = ZoneInfo("Europe/Kyiv")
 
 
 async def create_booking(
@@ -46,7 +50,7 @@ async def create_booking(
         raise ValueError("Maximum of 3 active bookings")
 
     free_slots = await get_slots_for_day(
-        session, master_id, service_id, starts_at.date()
+        session, master_id, service_id, starts_at.astimezone(KYIV).date()
     )
     if starts_at not in free_slots:
         raise SlotTakenError()
@@ -171,7 +175,7 @@ async def create_guest_booking(
     relation = await session.execute(select(MasterService).where(MasterService.master_id == master_id, MasterService.service_id == service_id))
     if relation.scalar_one_or_none() is None:
         raise ValueError("Master does not provide this service")
-    free_slots = await get_slots_for_day(session, master_id, service_id, starts_at.date())
+    free_slots = await get_slots_for_day(session, master_id, service_id, starts_at.astimezone(KYIV).date())
     if starts_at not in free_slots:
         raise SlotTakenError()
     booking = Booking(

@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.db.models import Branch, Booking, Master, MasterService, Service
+from app.db.models import Branch, Booking, Master, MasterService, Service, User
 from app.services.booking import change_status, create_guest_booking
 from app.services.errors import InvalidTransition, SlotTakenError
 from app.services.slots import get_slots_for_day
@@ -69,7 +69,11 @@ async def admin_bookings(callback: CallbackQuery, session: AsyncSession) -> None
         master = await session.get(Master, booking.master_id)
         service = await session.get(Service, booking.service_id)
         local = booking.starts_at.astimezone(TZ)
-        name = booking.guest_name or (await session.get(__import__("app.db.models", fromlist=["User"]).User, booking.user_id).name if booking.user_id else "Гість")
+        name = booking.guest_name
+        if name is None and booking.user_id:
+            user = await session.get(User, booking.user_id)
+            name = user.name if user else "Гість"
+        name = name or "Гість"
         text = f"{local.strftime('%H:%M')} · {name} · {master.name} · {service.name_uk}"
         rows.append([InlineKeyboardButton(text=text, callback_data=AdminCb(action="manage_booking", id=booking.id).pack())])
     rows.append([InlineKeyboardButton(text="Назад", callback_data=AdminCb(action="back").pack())])
@@ -117,6 +121,9 @@ async def power_list(callback: CallbackQuery, session: AsyncSession) -> None:
 @router.callback_query(AdminCb.filter(F.action == "power_branch"))
 async def power_branch(callback: CallbackQuery, callback_data: AdminCb, session: AsyncSession) -> None:
     branch = await session.get(Branch, callback_data.id)
+    if branch is None:
+        await callback.answer("Філію не знайдено", show_alert=True)
+        return
     rows = [
         [InlineKeyboardButton(text="🟢 Світло", callback_data=AdminPowerCb(branch_id=branch.id, status="power").pack())],
         [InlineKeyboardButton(text="🟡 Генератор", callback_data=AdminPowerCb(branch_id=branch.id, status="generator").pack())],
@@ -130,6 +137,10 @@ async def power_branch(callback: CallbackQuery, callback_data: AdminCb, session:
 @router.callback_query(AdminPowerCb.filter())
 async def set_power(callback: CallbackQuery, callback_data: AdminPowerCb, session: AsyncSession, state: FSMContext) -> None:
     branch = await session.get(Branch, callback_data.branch_id)
+    if branch is None:
+        await callback.answer("Філію не знайдено", show_alert=True)
+        await state.clear()
+        return
     branch.power_status = callback_data.status
     branch.power_updated_at = datetime.now(timezone.utc)
     await session.commit()
@@ -202,8 +213,10 @@ async def manual_date(callback: CallbackQuery, callback_data: AdminCb, state: FS
     day = datetime.now(TZ).date() + timedelta(days=callback_data.id)
     data = await state.get_data()
     slots = await get_slots_for_day(session, int(data["master_id"]), int(data["service_id"]), day)
-    rows = [[InlineKeyboardButton(text=s.astimezone(TZ).strftime("%H:%M"), callback_data=AdminCb(action="manual_time", id=int(s.strftime("%Y%m%d%H%M"))).pack())]
-            for s in slots]
+    rows = [[InlineKeyboardButton(text=s.astimezone(TZ).strftime("%H:%M"), callback_data=AdminCb(action="manual_time", id=i).pack())]
+            for i, s in enumerate(slots)]
+    slot_values = [s.astimezone(timezone.utc).isoformat() for s in slots]
+    await state.update_data(manual_slots=slot_values)
     rows = [rows[i:i+4] for i in range(0, len(rows), 4)]
     await state.update_data(manual_day=day.isoformat())
     await state.set_state(ManualBooking.time)
@@ -213,7 +226,13 @@ async def manual_date(callback: CallbackQuery, callback_data: AdminCb, state: FS
 
 @router.callback_query(ManualBooking.time, AdminCb.filter(F.action == "manual_time"))
 async def manual_time(callback: CallbackQuery, callback_data: AdminCb, state: FSMContext) -> None:
-    await state.update_data(manual_time=callback_data.id)
+    data = await state.get_data()
+    slots = data.get("manual_slots", [])
+    if callback_data.id < 0 or callback_data.id >= len(slots):
+        await callback.answer("Час застарів, почніть заново", show_alert=True)
+        await state.clear()
+        return
+    await state.update_data(manual_slot=slots[callback_data.id])
     await state.set_state(ManualBooking.name)
     await callback.message.edit_text("Введи імʼя гостя")
     await callback.answer()
@@ -229,11 +248,11 @@ async def manual_name(message: Message, state: FSMContext) -> None:
 @router.message(ManualBooking.phone)
 async def manual_phone(message: Message, state: FSMContext, session: AsyncSession) -> None:
     data = await state.get_data()
-    day = date.fromisoformat(data["manual_day"])
-    hh = int(str(data["manual_time"])[-4:-2])
-    mm = int(str(data["manual_time"])[-2:])
-    local = datetime.combine(day, datetime.min.time().replace(hour=hh, minute=mm), TZ)
-    starts = local.astimezone(timezone.utc)
+    if not data.get("manual_slot"):
+        await state.clear()
+        await message.answer("Час застарів, почніть заново", reply_markup=menu_keyboard())
+        return
+    starts = datetime.fromisoformat(data["manual_slot"])
     try:
         booking = await create_guest_booking(session, int(data["master_id"]), int(data["service_id"]), starts,
                                              data["guest_name"], message.text.strip())

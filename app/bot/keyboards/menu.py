@@ -45,7 +45,7 @@ def main_menu(t, show_hot: bool = False) -> InlineKeyboardMarkup:
         ("menu.branches", "branches"),
         ("menu.bonuses", "bonuses"),
         ("menu.status", "status"),
-        ("menu.admin", "admin"),
+        ("menu.admin", "contact_admin"),
         ("menu.language", "language"),
     ]
     if show_hot:
