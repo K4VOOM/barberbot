@@ -1,4 +1,5 @@
 import html
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from aiogram import F, Router
@@ -12,6 +13,7 @@ from app.bot.keyboards.menu import BranchCb, MenuCb, main_menu
 from app.bot.states.contact import AdminReply, ContactAdmin
 from app.config import settings
 from app.db.models import Branch, User
+from app.services.slots import get_hot_slots
 
 router = Router()
 
@@ -199,8 +201,9 @@ async def send_admin_reply(message: Message, state: FSMContext, session: AsyncSe
 
 
 @router.callback_query(MenuCb.filter(F.action == "back"))
-async def back_to_menu(callback: CallbackQuery, t) -> None:
-    await callback.message.edit_text(t("menu.title"), reply_markup=main_menu(t, show_hot=False))
+async def back_to_menu(callback: CallbackQuery, session: AsyncSession, t) -> None:
+    hot = await get_hot_slots(session, datetime.now(timezone.utc))
+    await callback.message.edit_text(t("menu.title"), reply_markup=main_menu(t, show_hot=bool(hot)))
     await callback.answer()
 
 

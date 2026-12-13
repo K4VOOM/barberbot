@@ -2,7 +2,7 @@ from aiogram import F, Router
 from aiogram.filters.callback_data import CallbackData
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,6 +24,12 @@ class ReviewCb(CallbackData, prefix="review"):
 class ReminderCb(CallbackData, prefix="reminder"):
     action: str
     booking_id: int
+
+
+class HotBookCb(CallbackData, prefix="hotbook"):
+    master_id: int
+    service_id: int
+    starts_at: str
 
 
 class ReviewComplaint(StatesGroup):
@@ -115,7 +121,7 @@ async def show_hot(callback: CallbackQuery, session: AsyncSession) -> None:
     if not hot:
         await callback.answer("Гарячих вікон зараз немає", show_alert=True)
         return
-    lines = []
+    rows = []
     for master_id, service_id, slot, price in hot[:20]:
         from app.db.models import Master, Service
         master = await session.get(Master, master_id)
@@ -123,6 +129,41 @@ async def show_hot(callback: CallbackQuery, session: AsyncSession) -> None:
         local = slot.astimezone(ZoneInfo(settings.timezone))
         discount_setting = await session.get(__import__("app.db.models", fromlist=["Setting"]).Setting, "hot_window_discount_percent")
         percent = int(discount_setting.value) if discount_setting else 10
-        lines.append(f"{master.name if master else '-'} · {service.name_uk if service else '-'} · {local.strftime('%d.%m %H:%M')} · -{percent}%")
-    await callback.message.edit_text("Гарячі вікна:\n" + "\n".join(lines))
+        text = f"{master.name if master else '-'} · {service.name_uk if service else '-'} · {local.strftime('%d.%m %H:%M')} · -{percent}%"
+        rows.append([InlineKeyboardButton(
+            text=text,
+            callback_data=HotBookCb(
+                master_id=master_id,
+                service_id=service_id,
+                starts_at=slot.astimezone(timezone.utc).isoformat(),
+            ).pack(),
+        )])
+    await callback.message.edit_text("Гарячі вікна:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
     await callback.answer()
+
+
+@router.callback_query(HotBookCb.filter())
+async def book_hot_slot(callback: CallbackQuery, callback_data: HotBookCb,
+                        session: AsyncSession, user: User | None) -> None:
+    if user is None:
+        await callback.answer("Почніть з /start", show_alert=True)
+        return
+    starts = datetime.fromisoformat(callback_data.starts_at)
+    if starts.tzinfo is None:
+        starts = starts.replace(tzinfo=ZoneInfo("UTC"))
+    try:
+        from app.services.booking import create_booking
+        booking = await create_booking(
+            session, user.id, callback_data.master_id,
+            callback_data.service_id, starts, is_hot=True,
+        )
+        await session.commit()
+        local = booking.starts_at.astimezone(ZoneInfo(settings.timezone))
+        await callback.message.edit_text(
+            f"Гаряче вікно заброньовано: {local.strftime('%d.%m.%Y %H:%M')}\n"
+            f"Знижка зафіксована: {booking.discount} грн"
+        )
+        await callback.answer("Запис підтверджено", show_alert=True)
+    except Exception:
+        await session.rollback()
+        await callback.answer("Час щойно зайняли або вікно втратило актуальність", show_alert=True)

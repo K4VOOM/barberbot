@@ -1,4 +1,5 @@
 import re
+from datetime import datetime, timezone
 
 from aiogram import F, Router
 from aiogram.filters import Command, CommandObject, CommandStart
@@ -11,6 +12,7 @@ from app.bot.keyboards.menu import MenuCb, language_keyboard, main_menu
 from app.bot.states.onboarding import Onboarding
 from app.config import settings
 from app.db.models import User
+from app.services.slots import get_hot_slots
 
 router = Router()
 
@@ -44,7 +46,8 @@ async def command_start_handler(
 ) -> None:
     await state.clear()
     if user is not None:
-        await message.answer(t("greeting", name=user.name), reply_markup=main_menu(t, show_hot=False))
+        hot = await get_hot_slots(session, datetime.now(timezone.utc))
+        await message.answer(t("greeting", name=user.name), reply_markup=main_menu(t, show_hot=bool(hot)))
         return
 
     referrer_id: int | None = None
@@ -113,7 +116,7 @@ async def receive_contact(message: Message, state: FSMContext, session: AsyncSes
     await message.answer("Готово!" if lang == "uk" else "Done!", reply_markup=ReplyKeyboardRemove())
     await message.answer(
         "Вітаємо, " + name + "!" if lang == "uk" else "Welcome, " + name + "!",
-        reply_markup=main_menu(menu_translator(lang), show_hot=False),
+        reply_markup=main_menu(menu_translator(lang), show_hot=bool(await get_hot_slots(session, datetime.now(timezone.utc)))),
     )
 
 
@@ -134,7 +137,8 @@ async def switch_language(callback: CallbackQuery, callback_data: MenuCb, sessio
     await session.flush()
 
     text = "Welcome" if lang == "en" else "Головне меню"
-    await callback.message.edit_text(text, reply_markup=main_menu(menu_translator(lang), show_hot=False))
+    hot = await get_hot_slots(session, datetime.now(timezone.utc))
+    await callback.message.edit_text(text, reply_markup=main_menu(menu_translator(lang), show_hot=bool(hot)))
     await callback.answer()
 
 

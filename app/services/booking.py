@@ -70,7 +70,7 @@ async def create_booking(
     now = datetime.now(timezone.utc)
     delta = starts_at - now
     remind_24 = now if delta <= timedelta(hours=24) else None
-    remind_2 = now if delta <= timedelta(hours=2) else None
+    remind_2 = now if delta <= timedelta(hours=2, minutes=15) else None
 
     booking = Booking(
         user_id=user_id,

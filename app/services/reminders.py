@@ -77,8 +77,19 @@ async def get_comeback_candidates(session: AsyncSession, now: datetime, limit: i
                 Booking.starts_at > now,
             ).limit(1)
         )
-        if active.scalar_one_or_none() is None:
-            candidates.append((user, booking, master))
+        if active.scalar_one_or_none() is not None:
+            continue
+
+        latest_done = await session.execute(
+            select(Booking.id).where(
+                Booking.user_id == user.id,
+                Booking.status == "done",
+                Booking.done_at.is_not(None),
+            ).order_by(Booking.done_at.desc()).limit(1)
+        )
+        if latest_done.scalar_one_or_none() != booking.id:
+            continue
+        candidates.append((user, booking, master))
     return candidates
 
 

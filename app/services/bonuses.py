@@ -33,25 +33,25 @@ async def _add_transaction(session: AsyncSession, user: User, amount: int,
     if existing is not None and existing.scalar_one_or_none() is not None:
         return False
 
-    tx = BonusTransaction(user_id=user.id, booking_id=booking_id,
-                           amount=amount, reason=reason)
-    session.add(tx)
     try:
-        await session.flush()
+        async with session.begin_nested():
+            tx = BonusTransaction(user_id=user.id, booking_id=booking_id,
+                                   amount=amount, reason=reason)
+            session.add(tx)
+            await session.flush()
+            result = await session.execute(
+                update(User).where(User.id == user.id)
+                .values(bonus_balance=User.bonus_balance + amount)
+                .returning(User.bonus_balance)
+            )
+            balance = result.scalar_one_or_none()
+            if balance is None:
+                return False
+            user.bonus_balance = balance
+            await session.flush()
+        return True
     except IntegrityError:
-        await session.rollback()
         return False
-
-    result = await session.execute(
-        update(User).where(User.id == user.id)
-        .values(bonus_balance=User.bonus_balance + amount)
-        .returning(User.bonus_balance)
-    )
-    balance = result.scalar_one_or_none()
-    if balance is not None:
-        user.bonus_balance = balance
-    await session.flush()
-    return True
 
 
 async def accrue_cashback(session: AsyncSession, booking: Booking) -> bool:
@@ -98,24 +98,25 @@ async def spend(session: AsyncSession, user: User, booking: Booking, amount: int
     if amount <= 0:
         return False
 
-    result = await session.execute(
-        update(User).where(User.id == user.id, User.bonus_balance >= amount)
-        .values(bonus_balance=User.bonus_balance - amount)
-        .returning(User.bonus_balance)
-    )
-    if result.scalar_one_or_none() is None:
-        return False
-    user.bonus_balance -= amount
-    booking.bonus_used = amount
-    tx = BonusTransaction(user_id=user.id, booking_id=booking.id,
-                          amount=-amount, reason="spend")
-    session.add(tx)
     try:
-        await session.flush()
+        async with session.begin_nested():
+            result = await session.execute(
+                update(User).where(User.id == user.id, User.bonus_balance >= amount)
+                .values(bonus_balance=User.bonus_balance - amount)
+                .returning(User.bonus_balance)
+            )
+            balance = result.scalar_one_or_none()
+            if balance is None:
+                return False
+            tx = BonusTransaction(user_id=user.id, booking_id=booking.id,
+                                  amount=-amount, reason="spend")
+            session.add(tx)
+            await session.flush()
+            booking.bonus_used = amount
+            user.bonus_balance = balance
+        return True
     except IntegrityError:
-        await session.rollback()
         return False
-    return True
 
 
 async def refund(session: AsyncSession, booking: Booking) -> bool:
@@ -125,8 +126,10 @@ async def refund(session: AsyncSession, booking: Booking) -> bool:
     if user is None:
         return False
     amount = booking.bonus_used
-    booking.bonus_used = 0
-    return await _add_transaction(session, user, amount, "refund", booking.id)
+    ok = await _add_transaction(session, user, amount, "refund", booking.id)
+    if ok:
+        booking.bonus_used = 0
+    return ok
 
 
 async def adjust(session: AsyncSession, user: User, amount: int,
@@ -149,4 +152,3 @@ async def get_status(session: AsyncSession, user: User) -> tuple[str, int]:
     if done >= 3:
         return "Звичайний", max(0, 10 - done)
     return "Новачок", max(0, 3 - done)
-
