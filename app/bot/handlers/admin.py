@@ -246,10 +246,7 @@ async def manual_phone(message: Message, state: FSMContext, session: AsyncSessio
         await message.answer("Цей час недоступний або дані некоректні", reply_markup=menu_keyboard())
 
 
-@router.callback_query(AdminCb.filter(F.action == "schedule") |
-                       AdminCb.filter(F.action == "branches") |
-                       AdminCb.filter(F.action == "hot") | AdminCb.filter(F.action == "bonuses") |
-                       AdminCb.filter(F.action == "broadcast"))
+@router.callback_query(AdminCb.filter(F.action.in_({"schedule", "branches", "hot", "bonuses", "broadcast"})))
 async def admin_placeholders(callback: CallbackQuery, callback_data: AdminCb) -> None:
     await callback.answer("Розділ доступний у наступному кроці налаштування", show_alert=True)
 
