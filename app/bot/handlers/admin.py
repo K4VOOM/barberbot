@@ -17,6 +17,7 @@ from app.services.stats import get_stats
 from app.bot.keyboards.admin import AdminCb, AdminStatusCb, AdminPowerCb
 from app.bot.keyboards.menu import MenuCb
 from app.bot.states.admin import ManualBooking, PowerStatus
+from app.bot.handlers.bonuses import BonusAdminCb
 
 router = Router()
 router.message.filter(F.from_user.id.in_(settings.admin_ids))
@@ -265,7 +266,7 @@ async def manual_phone(message: Message, state: FSMContext, session: AsyncSessio
         await message.answer("Цей час недоступний або дані некоректні", reply_markup=menu_keyboard())
 
 
-@router.callback_query(AdminCb.filter(F.action.in_({"schedule", "branches", "hot", "bonuses", "broadcast"})))
+@router.callback_query(AdminCb.filter(F.action.in_({"schedule", "branches", "hot", "broadcast"})))
 async def admin_placeholders(callback: CallbackQuery, callback_data: AdminCb) -> None:
     await callback.answer("Розділ доступний у наступному кроці налаштування", show_alert=True)
 
@@ -323,3 +324,4 @@ async def toggle_master(callback: CallbackQuery, callback_data: AdminCb, session
         master.is_active = not master.is_active
         await session.commit()
     await admin_masters(callback, session)
+

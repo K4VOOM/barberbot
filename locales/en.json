@@ -76,5 +76,6 @@
   "booking.max_active": "You already have 3 active appointments",
   "booking.login_required": "Finish registration first",
   "booking.session_expired": "The session expired, please start again",
-  "booking.no_slots": "No free slots in the next 14 days"
+  "booking.no_slots": "No free slots in the next 14 days",
+  "booking.use_bonuses": "Use bonuses"
 }

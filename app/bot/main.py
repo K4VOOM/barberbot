@@ -19,6 +19,7 @@ from app.bot.handlers.admin import router as admin_router
 from app.bot.handlers.master import router as master_router
 from app.bot.middlewares.throttle import ThrottleMiddleware
 from app.bot.handlers.schedule_actions import router as schedule_actions_router
+from app.bot.handlers.bonuses import router as bonuses_router
 from app.bot.scheduler import build_scheduler
 
 setup_logging()
@@ -35,6 +36,7 @@ async def main() -> None:
     dp.include_router(admin_router)
     dp.include_router(master_router)
     dp.include_router(schedule_actions_router)
+    dp.include_router(bonuses_router)
     dp.update.outer_middleware(DbSessionMiddleware(session_pool=async_session))
     dp.update.outer_middleware(I18nMiddleware(translator))
     dp.update.outer_middleware(ThrottleMiddleware())

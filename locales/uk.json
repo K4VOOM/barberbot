@@ -76,5 +76,6 @@
   "booking.max_active": "У вас вже не більше 3 активних записів",
   "booking.login_required": "Спочатку завершіть реєстрацію",
   "booking.session_expired": "Сесія застаріла, почніть заново",
-  "booking.no_slots": "На найближчі 14 днів немає вільних слотів"
+  "booking.no_slots": "На найближчі 14 днів немає вільних слотів",
+  "booking.use_bonuses": "Списати бонуси"
 }

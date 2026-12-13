@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import Booking, Master, MasterService, Service, User, Branch, Setting
 from app.services.errors import SlotTakenError, InvalidTransition
 from app.services.slots import get_slots_for_day
+from app.services.bonuses import accrue_cashback, accrue_referral, refund
 
 KYIV = ZoneInfo("Europe/Kyiv")
 
@@ -137,7 +138,9 @@ async def cancel_booking(session: AsyncSession, booking_id: int, now: datetime, 
         raise InvalidTransition("Cancellation window is closed")
 
     booking.status = "cancelled"
+    await refund(session, booking)
     await session.flush()
+
     return booking
 
 
@@ -173,6 +176,10 @@ async def change_status(session: AsyncSession, booking_id: int, new_status: str,
     booking.status = new_status
     if new_status == "done":
         booking.done_at = now or datetime.now(timezone.utc)
+        await accrue_cashback(session, booking)
+        await accrue_referral(session, booking)
+    elif new_status == "cancelled":
+        await refund(session, booking)
     await session.flush()
     return booking
 

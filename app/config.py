@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     cashback_percent: int = Field(ge=0, le=100, default=5)
     review_delay_min: int = Field(ge=0, default=90)
     hot_window_discount_percent: int = Field(ge=0, le=100, default=10)
+    referral_bonus: int = Field(ge=0, default=100)
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

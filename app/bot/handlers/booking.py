@@ -12,6 +12,7 @@ from app.bot.keyboards.menu import MenuCb, main_menu
 from app.bot.states.booking import BookingFlow
 from app.db.models import Branch, Booking, Master, MasterService, Service, User
 from app.services.booking import cancel_booking, create_booking, get_active_booking_count, transfer_booking
+from app.services.bonuses import spend
 from app.services.errors import InvalidTransition, SlotTakenError
 from app.services.slots import get_slots_for_day
 
@@ -241,6 +242,7 @@ async def pick_slot(callback: CallbackQuery, callback_data: SlotPick, state: FSM
             f"{t('booking.price')}: {service.price} грн")
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=t("booking.confirm"), callback_data=ConfirmCb(action="yes").pack())],
+        [InlineKeyboardButton(text=t("booking.use_bonuses"), callback_data=ConfirmCb(action="bonus").pack())],
         [InlineKeyboardButton(text=t("menu.cancel"), callback_data=ConfirmCb(action="no").pack())],
     ])
     await state.set_state(BookingFlow.confirm)
@@ -268,6 +270,9 @@ async def confirm_booking(callback: CallbackQuery, state: FSMContext, session: A
             old, booking = await transfer_booking(session, int(transfer_id), user.id, int(data["master_id"]), int(data["service_id"]), starts)
         else:
             booking = await create_booking(session, user.id, int(data["master_id"]), int(data["service_id"]), starts)
+        if data.get("use_bonuses"):
+            amount = min(user.bonus_balance, (booking.price - booking.discount) // 2)
+            await spend(session, user, booking, amount)
         await session.commit()
     except SlotTakenError:
         await session.rollback()
@@ -303,6 +308,14 @@ async def confirm_booking(callback: CallbackQuery, state: FSMContext, session: A
         await callback.bot.send_message(master.telegram_id, f"Новий запис: {user.name}, {service.name_uk}, {local.strftime('%d.%m.%Y %H:%M')}")
     if branch.admin_telegram_id:
         await callback.bot.send_message(branch.admin_telegram_id, f"Новий запис: {user.name}, {master.name}, {service.name_uk}, {local.strftime('%d.%m.%Y %H:%M')}")
+
+
+@router.callback_query(ConfirmCb.filter(F.action == "bonus"))
+async def toggle_bonuses(callback: CallbackQuery, state: FSMContext, user: User | None, t) -> None:
+    data = await state.get_data()
+    enabled = not bool(data.get("use_bonuses", False))
+    await state.update_data(use_bonuses=enabled)
+    await callback.answer(("Бонуси застосовано" if enabled else "Списання бонусів вимкнено"), show_alert=True)
 
 
 @router.callback_query(BookingManageCb.filter(F.action == "cancel_flow"))
