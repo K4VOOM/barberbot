@@ -18,7 +18,7 @@ class User(Base):
     __table_args__ = (CheckConstraint("bonus_balance >= 0", name="bonus_non_negative"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    tg_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True)
     name: Mapped[str] = mapped_column()
     phone: Mapped[str] = mapped_column()
     language: Mapped[str] = mapped_column()
@@ -40,7 +40,7 @@ class Branch(Base):
     waze_url: Mapped[str | None] = mapped_column()
     photo_file_id: Mapped[str | None] = mapped_column()
     video_file_id: Mapped[str | None] = mapped_column()
-    admin_tg_id: Mapped[int | None] = mapped_column(BigInteger)
+    admin_telegram_id: Mapped[int | None] = mapped_column(BigInteger)
     power_status: Mapped[str] = mapped_column(Enum(
         "power", "generator", "off",
         name="power_status_enum"),
@@ -69,7 +69,7 @@ class Master(Base):
     __tablename__ = "masters"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    tg_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     name: Mapped[str] = mapped_column()
     photo_file_id: Mapped[str | None] = mapped_column()
     specialization: Mapped[str] = mapped_column()
