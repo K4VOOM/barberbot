@@ -29,6 +29,11 @@ class BranchSeed(SeedRecord):
     name: str = Field(min_length=1)
     address: str = Field(min_length=1)
     work_hours_text: str = Field(min_length=1)
+    parking_text: str | None = None
+    google_url: str | None = None
+    apple_url: str | None = None
+    waze_url: str | None = None
+    admin_telegram_id: int | None = None
 
 
 class ServiceSeed(SeedRecord):
@@ -119,6 +124,11 @@ async def seed_branches(
             name=branch.name,
             address=branch.address,
             work_hours_text=branch.work_hours_text,
+            parking_text=branch.parking_text,
+            google_url=branch.google_url,
+            apple_url=branch.apple_url,
+            waze_url=branch.waze_url,
+            admin_telegram_id=branch.admin_telegram_id,
         )
         for branch in data.branches
         if branch.name not in branches_by_name

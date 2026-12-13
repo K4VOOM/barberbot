@@ -138,11 +138,6 @@ async def switch_language(callback: CallbackQuery, callback_data: MenuCb, sessio
     await callback.answer()
 
 
-@router.callback_query(MenuCb.filter(F.action != "language"))
-async def menu_placeholder(callback: CallbackQuery, callback_data: MenuCb, t) -> None:
-    await callback.answer(t("menu.not_available"), show_alert=True)
-
-
 @router.message(F.from_user.id.in_(settings.admin_ids), Command("ping"))
 async def command_ping_handler(message: Message) -> None:
     await message.answer("pong")
