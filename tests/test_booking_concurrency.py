@@ -19,16 +19,16 @@ async def test_concurrent_identical_and_overlapping_bookings():
     start = datetime.combine(day, time(10), tzinfo=tz).astimezone(ZoneInfo("UTC"))
 
     async with async_session() as setup:
-        branch = Branch(name="Stage5 Test Branch", address="test", work_hours_text="10-20")
+        branch = Branch(name="Booking Test Branch", address="test", work_hours_text="10-20")
         setup.add(branch)
         await setup.flush()
 
-        user = User(telegram_id=99105001, name="Stage5", phone="+380000000000", language="uk")
+        user = User(telegram_id=99105001, name="Booking Test", phone="+380000000000", language="uk")
         setup.add(user)
         await setup.flush()
 
-        master = Master(name="Stage5 Master", specialization="test", branch_id=branch.id)
-        service60 = Service(category="Test", name_uk="Stage5 60", name_en="Stage5 60", price=500, duration_min=60)
+        master = Master(name="Booking Test Master", specialization="test", branch_id=branch.id)
+        service60 = Service(category="Test", name_uk="Concurrency 60", name_en="Concurrency 60", price=500, duration_min=60)
         setup.add_all([master, service60])
         await setup.flush()
         setup.add(MasterService(master_id=master.id, service_id=service60.id))

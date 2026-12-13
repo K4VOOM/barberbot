@@ -1,4 +1,4 @@
-"""Stage 5 booking overlap and indexes
+"""Add booking overlap protection and indexes
 
 Revision ID: b5c6d7e8f9a0
 Revises: a1b2c3d4e5f6
@@ -39,4 +39,3 @@ def downgrade() -> None:
             tstzrange(starts_at, ends_at) WITH &&
         ) WHERE (status IN ('new', 'confirmed', 'done'))
     """)
-

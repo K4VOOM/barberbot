@@ -1,4 +1,4 @@
-"""Stage 3: align Telegram column names
+"""Align Telegram column names
 
 Revision ID: a1b2c3d4e5f6
 Revises: 0d214b5d0c21
@@ -34,4 +34,3 @@ def downgrade() -> None:
     ALTER TABLE masters RENAME COLUMN telegram_id TO tg_id;
     ALTER TABLE branches RENAME COLUMN admin_telegram_id TO admin_tg_id;
     """)
-

@@ -3,7 +3,7 @@ import unittest
 from app.bot.keyboards.menu import MenuCb, main_menu
 
 
-class Stage3Tests(unittest.TestCase):
+class LocalizationMenuTests(unittest.TestCase):
     def test_menu_callback_round_trip(self) -> None:
         callback = MenuCb(action="language")
         parsed = MenuCb.unpack(callback.pack())

@@ -5,7 +5,7 @@ from app.bot.handlers.branches import render_power
 from app.db.models import Branch
 
 
-class Stage4Tests(unittest.TestCase):
+class BranchTests(unittest.TestCase):
     def setUp(self) -> None:
         self.t = lambda key, **params: {
             "branch.power_on": "Світло є 🟢",
@@ -24,4 +24,3 @@ class Stage4Tests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
