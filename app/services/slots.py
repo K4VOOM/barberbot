@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Booking, DayOff, Schedule, Service
+from app.db.models import Booking, DayOff, Schedule, Service, Master, MasterService, Setting
 
 
 def _as_utc(value: datetime) -> datetime:
@@ -110,3 +110,26 @@ async def get_slots_for_day(
         now=datetime.now(timezone.utc),
     )
 
+
+async def get_hot_slots(session: AsyncSession, now: datetime) -> list[tuple[int, int, datetime, int]]:
+    setting = await session.get(Setting, "hot_windows_enabled")
+    if setting is None or setting.value.lower() not in ("1", "true", "on", "yes"):
+        return []
+    tz = ZoneInfo("Europe/Kyiv")
+    local_now = now.astimezone(tz) if now.tzinfo else now.replace(tzinfo=timezone.utc).astimezone(tz)
+    day = local_now.date()
+    upper = local_now + timedelta(hours=4)
+    result = await session.execute(
+        select(Master.id, MasterService.service_id)
+        .join(MasterService, MasterService.master_id == Master.id)
+        .where(Master.is_active == True)
+        .distinct()
+    )
+    hot = []
+    for master_id, service_id in result.all():
+        for slot in await get_slots_for_day(session, master_id, service_id, day):
+            local = slot.astimezone(tz)
+            if local_now <= local <= upper:
+                service = await session.get(Service, service_id)
+                hot.append((master_id, service_id, slot, service.price if service else 0))
+    return hot

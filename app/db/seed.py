@@ -284,6 +284,10 @@ async def main() -> None:
         setting = await session.get(Setting, "cancel_window_hours")
         if setting is None:
             session.add(Setting(key="cancel_window_hours", value="2"))
+        for key, value in (("hot_windows_enabled", "false"), ("hot_window_discount_percent", "10"), ("review_delay_min", "90")):
+            setting = await session.get(Setting, key)
+            if setting is None:
+                session.add(Setting(key=key, value=value))
         await session.commit()
 
 

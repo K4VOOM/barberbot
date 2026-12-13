@@ -18,6 +18,8 @@ from app.bot.handlers.booking import router as booking_router
 from app.bot.handlers.admin import router as admin_router
 from app.bot.handlers.master import router as master_router
 from app.bot.middlewares.throttle import ThrottleMiddleware
+from app.bot.handlers.schedule_actions import router as schedule_actions_router
+from app.bot.scheduler import build_scheduler
 
 setup_logging()
 
@@ -32,12 +34,13 @@ async def main() -> None:
     dp.include_router(booking_router)
     dp.include_router(admin_router)
     dp.include_router(master_router)
+    dp.include_router(schedule_actions_router)
     dp.update.outer_middleware(DbSessionMiddleware(session_pool=async_session))
     dp.update.outer_middleware(I18nMiddleware(translator))
     dp.update.outer_middleware(ThrottleMiddleware())
 
-    # scheduler = build_scheduler(bot)  TODO додасться на етапі 8
-    # scheduler.start() TODO
+    scheduler = build_scheduler(bot)
+    scheduler.start()
 
     dp.errors.register(on_error)
 

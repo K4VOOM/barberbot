@@ -19,6 +19,7 @@ async def create_booking(
     master_id: int,
     service_id: int,
     starts_at: datetime,
+    is_hot: bool = False,
 ) -> Booking:
     if starts_at.tzinfo is None:
         starts_at = starts_at.replace(tzinfo=timezone.utc)
@@ -55,6 +56,21 @@ async def create_booking(
     if starts_at not in free_slots:
         raise SlotTakenError()
 
+    if is_hot:
+        discount_setting = await session.get(Setting, "hot_window_discount_percent")
+        try:
+            percent = int(discount_setting.value) if discount_setting else 10
+        except (TypeError, ValueError):
+            percent = 10
+        discount = round(service.price * percent / 100)
+    else:
+        discount = 0
+
+    now = datetime.now(timezone.utc)
+    delta = starts_at - now
+    remind_24 = now if delta <= timedelta(hours=24) else None
+    remind_2 = now if delta <= timedelta(hours=2) else None
+
     booking = Booking(
         user_id=user_id,
         master_id=master_id,
@@ -63,10 +79,12 @@ async def create_booking(
         starts_at=starts_at,
         ends_at=starts_at + timedelta(minutes=service.duration_min),
         price=service.price,
-        discount=0,
+        discount=discount,
         bonus_used=0,
         status="confirmed",
-        is_hot=False,
+        is_hot=is_hot,
+        remind_24h_at=remind_24,
+        remind_2h_at=remind_2,
     )
     session.add(booking)
 
