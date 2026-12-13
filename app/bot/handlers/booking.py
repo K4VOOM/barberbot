@@ -109,7 +109,7 @@ async def show_categories(callback: CallbackQuery, state: FSMContext, session: A
     await callback.answer()
 
 
-@router.callback_query(ServicePick.filter())
+@router.callback_query(ServicePick.filter(F.id == 0))
 async def pick_category(callback: CallbackQuery, callback_data: ServicePick, state: FSMContext, session: AsyncSession, t) -> None:
     data = await state.get_data()
     branch_id = int(data["branch_id"])
