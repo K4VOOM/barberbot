@@ -8,6 +8,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from app.bot.middlewares.db import DbSessionMiddleware
 from app.db.session import async_session
 from app.config import settings
+from app.i18n import Translator
 from app.logging_setup import setup_logging, on_error
 
 from app.bot.handlers.common import router as common_router
@@ -17,7 +18,7 @@ setup_logging()
 async def main() -> None:
     bot = Bot(token=settings.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 
-    dp = Dispatcher(storage=MemoryStorage())
+    dp = Dispatcher(storage=MemoryStorage(), translator=Translator())
     dp.include_router(common_router)
     dp.update.outer_middleware(DbSessionMiddleware(session_pool=async_session))
 

@@ -1,0 +1,12 @@
+{
+  "menu.booking": "Онлайн-запис",
+  "menu.my_bookings": "Мої записи",
+  "menu.branches": "Філії та локація",
+  "menu.bonuses": "Бонуси та рефералка",
+  "menu.status": "Статус роботи",
+  "menu.admin": "Зв’язатися з адміністратором",
+  "menu.language": "Мова / Language",
+  "greeting": "Вітаємо, {name}!",
+  "language.choose": "Оберіть мову:",
+  "contact.request": "Надішліть свій номер телефону кнопкою нижче."
+}

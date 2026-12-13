@@ -1,0 +1,12 @@
+{
+  "menu.booking": "Book an appointment",
+  "menu.my_bookings": "My appointments",
+  "menu.branches": "Branches and location",
+  "menu.bonuses": "Bonuses and referrals",
+  "menu.status": "Business status",
+  "menu.admin": "Contact the administrator",
+  "menu.language": "Language",
+  "greeting": "Welcome, {name}!",
+  "language.choose": "Choose a language:",
+  "contact.request": "Share your phone number using the button below."
+}
