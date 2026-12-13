@@ -25,6 +25,7 @@ class BranchPick(CallbackData, prefix="bp"):
 
 class ServicePick(CallbackData, prefix="sp"):
     id: int
+    value: str = ""
 
 
 class MasterPick(CallbackData, prefix="mp"):
