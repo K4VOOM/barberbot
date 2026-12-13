@@ -105,7 +105,7 @@ def upgrade() -> None:
     sa.Column('remind_2h_at', sa.DateTime(timezone=True), nullable=True),
     sa.Column('review_asked_at', sa.DateTime(timezone=True), nullable=True),
     sa.Column('comeback_sent_at', sa.DateTime(timezone=True), nullable=True),
-    postgresql.ExcludeConstraint((sa.column('master_id'), '='), (sa.text('tstzrange(starts_at, ends_at)'), '&&'), where=sa.text("status IN ('new', 'confirmed', 'done')"), using='gist', name='no_overlap'),
+    postgresql.ExcludeConstraint((sa.column('master_id'), '='), (sa.text('tstzrange(starts_at, ends_at)'), '&&'), where=sa.text("status IN ('new', 'confirmed')"), using='gist', name='no_overlap'),
     sa.CheckConstraint('bonus_used <= price - discount', name=op.f('ck_bookings_bonus_used_valid')),
     sa.CheckConstraint('bonus_used >= 0', name=op.f('ck_bookings_bonus_used_non_negative')),
     sa.CheckConstraint('discount >= 0 AND discount <= price', name=op.f('ck_bookings_discount_valid')),

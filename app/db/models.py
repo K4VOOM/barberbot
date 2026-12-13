@@ -1,7 +1,7 @@
 from datetime import datetime, time, date
 
 from sqlalchemy import (BigInteger, DateTime, Date, func, CheckConstraint, ForeignKey, Enum, MetaData,
-                        UniqueConstraint, literal_column, text)
+                        UniqueConstraint, literal_column, text, Index)
 from sqlalchemy.dialects.postgresql import ExcludeConstraint
 from sqlalchemy.orm import Mapped, mapped_column, DeclarativeBase
 
@@ -120,6 +120,9 @@ class DayOff(Base):
 class Booking(Base):
     __tablename__ = "bookings"
     __table_args__ = (
+        Index("ix_bookings_master_starts", "master_id", "starts_at"),
+        Index("ix_bookings_user_status", "user_id", "status"),
+        Index("ix_bookings_status_starts", "status", "starts_at"),
         CheckConstraint("starts_at < ends_at", name="time_order"),
         CheckConstraint("price >= 0", name="price_non_negative"),
         CheckConstraint("discount >= 0 AND discount <= price", name="discount_valid"),
@@ -128,7 +131,7 @@ class Booking(Base):
         ExcludeConstraint(
             ("master_id", "="),
             (func.tstzrange(literal_column("starts_at"), literal_column("ends_at")), "&&"),
-            where=text("status IN ('new', 'confirmed', 'done')"),
+            where=text("status IN ('new', 'confirmed')"),
             using="gist",
             name="no_overlap",
         )
