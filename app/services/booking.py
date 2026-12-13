@@ -1,11 +1,11 @@
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Booking, Master, MasterService, Service, User
-from app.services.errors import SlotTakenError
+from app.db.models import Booking, Master, MasterService, Service, User, Branch, Setting
+from app.services.errors import SlotTakenError, InvalidTransition
 from app.services.slots import get_slots_for_day
 
 
@@ -42,6 +42,9 @@ async def create_booking(
     if user is None:
         raise ValueError("User not found")
 
+    if await get_active_booking_count(session, user_id) >= 3:
+        raise ValueError("Maximum of 3 active bookings")
+
     free_slots = await get_slots_for_day(
         session, master_id, service_id, starts_at.date()
     )
@@ -71,3 +74,63 @@ async def create_booking(
 
     return booking
 
+
+async def get_active_booking_count(session: AsyncSession, user_id: int) -> int:
+    result = await session.execute(
+        select(func.count(Booking.id)).where(
+            Booking.user_id == user_id,
+            Booking.status.in_(("new", "confirmed")),
+            Booking.starts_at >= func.now(),
+        )
+    )
+    return int(result.scalar_one() or 0)
+
+
+async def cancel_booking(session: AsyncSession, booking_id: int, now: datetime, user_id: int | None = None) -> Booking:
+    booking = await session.get(Booking, booking_id)
+    if booking is None:
+        raise InvalidTransition("Booking not found")
+    if user_id is not None and booking.user_id != user_id:
+        raise InvalidTransition("Booking belongs to another user")
+    if booking.status not in ("new", "confirmed"):
+        raise InvalidTransition("Booking is already final")
+
+    setting = await session.get(Setting, "cancel_window_hours")
+    try:
+        hours = int(setting.value) if setting is not None else 2
+    except (TypeError, ValueError):
+        hours = 2
+
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    else:
+        now = now.astimezone(timezone.utc)
+    starts = booking.starts_at
+    if starts.tzinfo is None:
+        starts = starts.replace(tzinfo=timezone.utc)
+    else:
+        starts = starts.astimezone(timezone.utc)
+
+    if starts - now < timedelta(hours=hours):
+        raise InvalidTransition("Cancellation window is closed")
+
+    booking.status = "cancelled"
+    await session.flush()
+    return booking
+
+
+async def transfer_booking(
+    session: AsyncSession,
+    booking_id: int,
+    user_id: int,
+    master_id: int,
+    service_id: int,
+    starts_at: datetime,
+) -> tuple[Booking, Booking]:
+    old = await session.get(Booking, booking_id)
+    if old is None or old.user_id != user_id:
+        raise InvalidTransition("Booking not found")
+    await cancel_booking(session, booking_id, datetime.now(timezone.utc), user_id)
+    new = await create_booking(session, user_id, master_id, service_id, starts_at)
+    await session.flush()
+    return old, new

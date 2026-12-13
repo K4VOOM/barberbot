@@ -15,7 +15,7 @@ from pydantic import (
 from sqlalchemy import and_, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Branch, Master, MasterService, Schedule, Service
+from app.db.models import Branch, Master, MasterService, Schedule, Service, Setting
 from app.db.session import async_session
 
 SEED_FILE = Path(__file__).resolve().parents[2] / "data" / "seed.yaml"
@@ -281,6 +281,9 @@ async def main() -> None:
             session, data, masters_by_key, branches_by_name, services_by_name
         )
         await seed_schedules(session, data, masters_by_key, branches_by_name)
+        setting = await session.get(Setting, "cancel_window_hours")
+        if setting is None:
+            session.add(Setting(key="cancel_window_hours", value="2"))
         await session.commit()
 
 
