@@ -6,7 +6,19 @@
   "menu.status": "Business status",
   "menu.admin": "Contact the administrator",
   "menu.language": "Language",
+  "menu.hot": "Hot windows",
+  "menu.back": "Back",
+  "menu.cancel": "Cancel",
+  "menu.not_available": "This action is not available yet",
   "greeting": "Welcome, {name}!",
   "language.choose": "Choose a language:",
-  "contact.request": "Share your phone number using the button below."
+  "contact.request": "Share your phone number using the button below.",
+  "booking.choose_branch": "Choose a branch:",
+  "booking.choose_service": "Choose a service:",
+  "booking.choose_master": "Choose a master:",
+  "booking.choose_date": "Choose a date:",
+  "booking.choose_time": "Choose a time:",
+  "booking.confirm": "Confirm booking",
+  "onboarding.contact_foreign": "Send your own contact.",
+  "onboarding.done": "Done!"
 }

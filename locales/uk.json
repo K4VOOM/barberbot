@@ -6,7 +6,19 @@
   "menu.status": "Статус роботи",
   "menu.admin": "Зв’язатися з адміністратором",
   "menu.language": "Мова / Language",
+  "menu.hot": "Гарячі вікна",
+  "menu.back": "Назад",
+  "menu.cancel": "Скасувати",
+  "menu.not_available": "Ця дія ще недоступна",
   "greeting": "Вітаємо, {name}!",
   "language.choose": "Оберіть мову:",
-  "contact.request": "Надішліть свій номер телефону кнопкою нижче."
+  "contact.request": "Надішліть свій номер телефону кнопкою нижче.",
+  "booking.choose_branch": "Оберіть філію:",
+  "booking.choose_service": "Оберіть послугу:",
+  "booking.choose_master": "Оберіть майстра:",
+  "booking.choose_date": "Оберіть дату:",
+  "booking.choose_time": "Оберіть час:",
+  "booking.confirm": "Підтвердити запис",
+  "onboarding.contact_foreign": "Надішліть свій власний контакт.",
+  "onboarding.done": "Готово!"
 }
