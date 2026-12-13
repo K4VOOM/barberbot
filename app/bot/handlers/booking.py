@@ -100,8 +100,7 @@ async def show_categories(callback: CallbackQuery, state: FSMContext, session: A
     categories = list(result.scalars())
     rows = []
     for category in categories:
-        callback_data = ServicePick(id=0)
-        callback_data.value = category
+        callback_data = ServicePick(id=0, value=category)
         rows.append([InlineKeyboardButton(text=t("booking.category." + category), callback_data=callback_data.pack())])
 
     rows.append([InlineKeyboardButton(text=t("menu.cancel"), callback_data=BookingManageCb(action="cancel_flow", id=0).pack())])
