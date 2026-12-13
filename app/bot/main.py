@@ -15,6 +15,8 @@ from app.logging_setup import setup_logging, on_error
 from app.bot.handlers.common import router as common_router
 from app.bot.handlers.branches import router as branches_router
 from app.bot.handlers.booking import router as booking_router
+from app.bot.handlers.admin import router as admin_router
+from app.bot.handlers.master import router as master_router
 from app.bot.middlewares.throttle import ThrottleMiddleware
 
 setup_logging()
@@ -28,6 +30,8 @@ async def main() -> None:
     dp.include_router(common_router)
     dp.include_router(branches_router)
     dp.include_router(booking_router)
+    dp.include_router(admin_router)
+    dp.include_router(master_router)
     dp.update.outer_middleware(DbSessionMiddleware(session_pool=async_session))
     dp.update.outer_middleware(I18nMiddleware(translator))
     dp.update.outer_middleware(ThrottleMiddleware())

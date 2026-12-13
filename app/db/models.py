@@ -41,6 +41,7 @@ class Branch(Base):
     photo_file_id: Mapped[str | None] = mapped_column()
     video_file_id: Mapped[str | None] = mapped_column()
     admin_telegram_id: Mapped[int | None] = mapped_column(BigInteger)
+    review_url: Mapped[str | None] = mapped_column()
     power_status: Mapped[str] = mapped_column(Enum(
         "power", "generator", "off",
         name="power_status_enum"),
@@ -138,7 +139,7 @@ class Booking(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     master_id: Mapped[int] = mapped_column(ForeignKey("masters.id", ondelete="RESTRICT"))
     service_id: Mapped[int] = mapped_column(ForeignKey("services.id", ondelete="RESTRICT"))
     branch_id: Mapped[int] = mapped_column(ForeignKey("branches.id", ondelete="RESTRICT"))
@@ -147,7 +148,9 @@ class Booking(Base):
     price: Mapped[int] = mapped_column()
     discount: Mapped[int] = mapped_column(default=0, server_default="0")
     bonus_used: Mapped[int] = mapped_column(default=0, server_default="0")
-    status: Mapped[str] = mapped_column(Enum("new", "confirmed", "done", "cancelled", "no_show", name="booking_status_enum"),server_default="new")
+    status: Mapped[str] = mapped_column(Enum("new", "confirmed", "done", "cancelled", "no_show", name="booking_status_enum"), server_default="new")
+    guest_name: Mapped[str | None] = mapped_column()
+    guest_phone: Mapped[str | None] = mapped_column()
     is_hot: Mapped[bool] = mapped_column(default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

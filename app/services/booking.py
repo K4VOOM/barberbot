@@ -134,3 +134,65 @@ async def transfer_booking(
     new = await create_booking(session, user_id, master_id, service_id, starts_at)
     await session.flush()
     return old, new
+
+
+async def change_status(session: AsyncSession, booking_id: int, new_status: str, now: datetime | None = None) -> Booking:
+    booking = await session.get(Booking, booking_id)
+    if booking is None:
+        raise InvalidTransition("Booking not found")
+    allowed = {
+        "new": {"confirmed", "cancelled"},
+        "confirmed": {"done", "no_show", "cancelled"},
+    }
+    if new_status not in allowed.get(booking.status, set()) and booking.status != new_status:
+        raise InvalidTransition(f"Cannot change {booking.status} to {new_status}")
+    if booking.status == new_status:
+        return booking
+    booking.status = new_status
+    if new_status == "done":
+        booking.done_at = now or datetime.now(timezone.utc)
+    await session.flush()
+    return booking
+
+
+async def create_guest_booking(
+    session: AsyncSession,
+    master_id: int,
+    service_id: int,
+    starts_at: datetime,
+    guest_name: str,
+    guest_phone: str,
+) -> Booking:
+    starts_at = starts_at.astimezone(timezone.utc) if starts_at.tzinfo else starts_at.replace(tzinfo=timezone.utc)
+    service = await session.get(Service, service_id)
+    master = await session.get(Master, master_id)
+    if service is None or not service.is_active or master is None or not master.is_active:
+        raise ValueError("Master or service not found")
+    relation = await session.execute(select(MasterService).where(MasterService.master_id == master_id, MasterService.service_id == service_id))
+    if relation.scalar_one_or_none() is None:
+        raise ValueError("Master does not provide this service")
+    free_slots = await get_slots_for_day(session, master_id, service_id, starts_at.date())
+    if starts_at not in free_slots:
+        raise SlotTakenError()
+    booking = Booking(
+        user_id=None,
+        master_id=master_id,
+        service_id=service_id,
+        branch_id=master.branch_id,
+        starts_at=starts_at,
+        ends_at=starts_at + timedelta(minutes=service.duration_min),
+        price=service.price,
+        discount=0,
+        bonus_used=0,
+        status="confirmed",
+        guest_name=guest_name,
+        guest_phone=guest_phone,
+        is_hot=False,
+    )
+    session.add(booking)
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise SlotTakenError() from exc
+    return booking
