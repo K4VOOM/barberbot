@@ -6,6 +6,7 @@ from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
 
 from app.bot.middlewares.db import DbSessionMiddleware
+from app.bot.middlewares.i18n import I18nMiddleware
 from app.db.session import async_session
 from app.config import settings
 from app.i18n import Translator
@@ -15,19 +16,22 @@ from app.bot.handlers.common import router as common_router
 
 setup_logging()
 
+
 async def main() -> None:
     bot = Bot(token=settings.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 
-    dp = Dispatcher(storage=MemoryStorage(), translator=Translator())
+    translator = Translator()
+    dp = Dispatcher(storage=MemoryStorage())
     dp.include_router(common_router)
     dp.update.outer_middleware(DbSessionMiddleware(session_pool=async_session))
+    dp.update.outer_middleware(I18nMiddleware(translator))
 
     # scheduler = build_scheduler(bot)  TODO додасться на етапі 8
     # scheduler.start() TODO
 
     dp.errors.register(on_error)
 
-    await dp.start_polling(bot,  allowed_updates=dp.resolve_used_update_types())
+    await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
 
 
 if __name__ == "__main__":
