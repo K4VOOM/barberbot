@@ -7,13 +7,14 @@ from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 
 from app.db.models import Booking, Branch, Master, MasterService, Schedule, Service, User
-from app.db.session import async_session
 from app.services.booking import create_booking
 from app.services.errors import SlotTakenError
 
 
 @pytest.mark.asyncio
-async def test_concurrent_identical_and_overlapping_bookings():
+async def test_concurrent_identical_and_overlapping_bookings(test_sessionmaker):
+    async_session = test_sessionmaker
+
     tz = ZoneInfo("Europe/Kyiv")
     day = date(2027, 3, 29)
     start = datetime.combine(day, time(10), tzinfo=tz).astimezone(ZoneInfo("UTC"))

@@ -13,24 +13,12 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute("""
-    DO $$
-    BEGIN
-        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='users' AND column_name='tg_id')
-        THEN ALTER TABLE users RENAME COLUMN tg_id TO telegram_id; END IF;
-
-        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='masters' AND column_name='tg_id')
-        THEN ALTER TABLE masters RENAME COLUMN tg_id TO telegram_id; END IF;
-
-        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='branches' AND column_name='admin_tg_id')
-        THEN ALTER TABLE branches RENAME COLUMN admin_tg_id TO admin_telegram_id; END IF;
-    END $$;
-    """)
+    op.alter_column("users", "tg_id", new_column_name="telegram_id")
+    op.alter_column("masters", "tg_id", new_column_name="telegram_id")
+    op.alter_column("branches", "admin_tg_id", new_column_name="admin_telegram_id")
 
 
 def downgrade() -> None:
-    op.execute("""
-    ALTER TABLE users RENAME COLUMN telegram_id TO tg_id;
-    ALTER TABLE masters RENAME COLUMN telegram_id TO tg_id;
-    ALTER TABLE branches RENAME COLUMN admin_telegram_id TO admin_tg_id;
-    """)
+    op.alter_column("branches", "admin_telegram_id", new_column_name="admin_tg_id")
+    op.alter_column("masters", "telegram_id", new_column_name="tg_id")
+    op.alter_column("users", "telegram_id", new_column_name="tg_id")

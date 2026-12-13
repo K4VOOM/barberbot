@@ -7,7 +7,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Booking, Master, MasterService, Service, User, Branch, Setting
-from app.services.errors import SlotTakenError, InvalidTransition
+from app.services.errors import (
+    SlotTakenError,
+    InvalidTransition,
+    NotFoundError,
+    ValidationFailed,
+)
 from app.services.slots import get_slots_for_day
 from app.services.bonuses import accrue_cashback, accrue_referral, refund
 
@@ -29,11 +34,11 @@ async def create_booking(
 
     service = await session.get(Service, service_id)
     if service is None or not service.is_active:
-        raise ValueError("Service not found or inactive")
+        raise NotFoundError("Service not found")
 
     master = await session.get(Master, master_id)
     if master is None or not master.is_active:
-        raise ValueError("Master not found or inactive")
+        raise NotFoundError("Master not found")
 
     master_service = await session.execute(
         select(MasterService).where(
@@ -42,14 +47,14 @@ async def create_booking(
         )
     )
     if master_service.scalar_one_or_none() is None:
-        raise ValueError("Master does not provide this service")
+        raise ValidationFailed("service", "Master does not provide this service")
 
     user = await session.get(User, user_id)
     if user is None:
-        raise ValueError("User not found")
+        raise NotFoundError("User not found")
 
     if await get_active_booking_count(session, user_id) >= 3:
-        raise ValueError("Maximum of 3 active bookings")
+        raise ValidationFailed("booking", "Maximum of 3 active bookings")
 
     free_slots = await get_slots_for_day(
         session, master_id, service_id, starts_at.astimezone(KYIV).date()
@@ -90,9 +95,9 @@ async def create_booking(
     session.add(booking)
 
     try:
-        await session.flush()
+        async with session.begin_nested():
+            await session.flush()
     except IntegrityError as exc:
-        await session.rollback()
         raise SlotTakenError() from exc
 
     return booking
@@ -155,9 +160,13 @@ async def transfer_booking(
     old = await session.get(Booking, booking_id)
     if old is None or old.user_id != user_id:
         raise InvalidTransition("Booking not found")
-    await cancel_booking(session, booking_id, datetime.now(timezone.utc), user_id)
-    new = await create_booking(session, user_id, master_id, service_id, starts_at)
-    await session.flush()
+    try:
+        async with session.begin_nested():
+            await cancel_booking(session, booking_id, datetime.now(timezone.utc), user_id)
+            new = await create_booking(session, user_id, master_id, service_id, starts_at)
+            await session.flush()
+    except Exception:
+        raise
     return old, new
 
 
@@ -196,10 +205,10 @@ async def create_guest_booking(
     service = await session.get(Service, service_id)
     master = await session.get(Master, master_id)
     if service is None or not service.is_active or master is None or not master.is_active:
-        raise ValueError("Master or service not found")
+        raise NotFoundError("Master or service not found")
     relation = await session.execute(select(MasterService).where(MasterService.master_id == master_id, MasterService.service_id == service_id))
     if relation.scalar_one_or_none() is None:
-        raise ValueError("Master does not provide this service")
+        raise ValidationFailed("service", "Master does not provide this service")
     free_slots = await get_slots_for_day(session, master_id, service_id, starts_at.astimezone(KYIV).date())
     if starts_at not in free_slots:
         raise SlotTakenError()
@@ -220,8 +229,8 @@ async def create_guest_booking(
     )
     session.add(booking)
     try:
-        await session.flush()
+        async with session.begin_nested():
+            await session.flush()
     except IntegrityError as exc:
-        await session.rollback()
         raise SlotTakenError() from exc
     return booking

@@ -37,5 +37,5 @@ def downgrade() -> None:
         EXCLUDE USING gist (
             master_id WITH =,
             tstzrange(starts_at, ends_at) WITH &&
-        ) WHERE (status IN ('new', 'confirmed', 'done'))
+        ) WHERE (status IN ('new', 'confirmed'))
     """)
